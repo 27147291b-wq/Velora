@@ -5,7 +5,7 @@
   "display": "standalone",
   "background_color": "#fbfcfb",
   "theme_color": "#102b27",
-  "description": "Ваш помощник по контролю расходов и экономии.",
+  "description": "VELORA — personal finance tracker with a local financial coach.",
   "icons": [
     {
       "src": "assets/icon.svg",
