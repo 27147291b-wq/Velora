@@ -117,6 +117,7 @@
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-head"><div><p class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</p><h2 id="settingsTitle">Настройки</h2></div><button class="icon-btn" id="settingsClose" aria-label="Закрыть">✕</button></div>
       <form id="settingsForm">
+        <label>Язык интерфейса<select id="language"><option value="ru">Русский</option><option value="en">English</option><option value="lv">Latviešu</option><option value="fi">Suomi</option></select></label>
         <label>Валюта<select id="currency"><option value="EUR">EUR — Евро</option><option value="USD">USD — Доллар США</option><option value="GBP">GBP — Фунт</option><option value="SEK">SEK — Шведская крона</option><option value="PLN">PLN — Злотый</option><option value="DKK">DKK — Датская крона</option><option value="CZK">CZK — Чешская крона</option></select></label>
         <label>Месячная цель экономии<input id="goalAmount" type="number" min="1" step="1" inputmode="numeric" required></label>
         <button class="primary-btn full" type="submit">Сохранить настройки</button>
