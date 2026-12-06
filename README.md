@@ -8,6 +8,7 @@ A zero-cost-first personal finance and savings tracker built as a Progressive We
 - Recurring payments/subscriptions (weekly, monthly, yearly)
 - Savings goal and progress tracking
 - Basic savings insight based on recurring costs
+- Financial Intelligence page: category breakdown, monthly spending forecast, income/expense comparison, editable monthly budget, and rule-based personal insights
 - Currency display selection (EUR, USD, GBP, SEK, PLN, DKK, CZK)
 - Local data persistence in the browser
 - JSON backup export
@@ -29,7 +30,7 @@ Then open `http://localhost:8000`.
 ## Important MVP limitations
 - Data is stored locally on one device/browser. There is no account, cloud sync, or multi-device backup.
 - No bank/Open Banking connection.
-- No live AI service or verified provider offers.
+- No live AI service or verified provider offers. Financial Intelligence v0.3 uses transparent on-device rules; it is not a generative AI service.
 - No payment/subscription processing yet.
 - Currency selection changes display formatting only; it does not convert amounts or apply exchange rates.
 - This is an MVP foundation, not a financial institution or regulated financial advice service.

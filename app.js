@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'velora_mvp_v1';
-const defaults = {currency:'EUR', language:'ru', goal:500, transactions:[], recurring:[], saved:0};
+const defaults = {currency:'EUR', language:'ru', goal:500, monthlyBudget:0, transactions:[], recurring:[], saved:0};
 let state = loadState();
 let currentKind = 'expense';
 let activeTab = 'home';
@@ -9,7 +9,7 @@ const locales = {ru:'ru-RU',en:'en-IE',lv:'lv-LV',fi:'fi-FI'};
 const money = n => new Intl.NumberFormat(locales[state.language]||'en-IE',{style:'currency',currency:state.currency,maximumFractionDigits:2}).format(Number(n)||0);
 const today = () => new Date().toISOString().slice(0,10);
 function loadState(){try{return {...defaults,...JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}}catch{return {...defaults}}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));render()}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state));if(activeTab==='home')render();else if(activeTab==='analysis')showAnalysis();else if(activeTab==='activity')showActivity();else if(activeTab==='recurring')showRecurring();else if(activeTab==='goals')showGoals()}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
 function monthTransactions(){const m=today().slice(0,7);return state.transactions.filter(t=>t.date.slice(0,7)===m)}
 function totals(){const ts=monthTransactions();return {income:ts.filter(t=>t.kind==='income').reduce((a,t)=>a+t.amount,0),expense:ts.filter(t=>t.kind==='expense').reduce((a,t)=>a+t.amount,0)}}
@@ -69,9 +69,48 @@ $('settingsForm').addEventListener('submit',e=>{e.preventDefault();state.currenc
 $('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='velora-backup.json';a.click();URL.revokeObjectURL(url);toast(tr('Резервная копия подготовлена'))});
 $('allTransactions').addEventListener('click',()=>showActivity());
 $('allRecurring').addEventListener('click',()=>showRecurring());
-document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));activeTab=b.dataset.tab;if(activeTab==='home'){location.hash='';document.querySelector('main').innerHTML=homeMarkup;render()}else if(activeTab==='activity')showActivity();else if(activeTab==='recurring')showRecurring();else if(activeTab==='goals')showGoals()}));
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x===b));activeTab=b.dataset.tab;if(activeTab==='home'){location.hash='';document.querySelector('main').innerHTML=homeMarkup;render()}else if(activeTab==='activity')showActivity();else if(activeTab==='analysis')showAnalysis();else if(activeTab==='recurring')showRecurring();else if(activeTab==='goals')showGoals()}));
 function showActivity(){activeTab='activity';const main=document.querySelector('main');main.innerHTML=`<section class="section" style="padding-top:25px"><p class="eyebrow">ИСТОРИЯ</p><h2 class="page-title">Все операции</h2><div class="transaction-list">${[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).map(tx=>`<div class="transaction-row"><div class="tx-icon">${categoryIcon(tx.category)}</div><div class="tx-main"><strong>${esc(tx.description)}</strong><small>${esc(tx.category)} · ${tx.date}</small></div><div class="tx-amount ${tx.kind}">${tx.kind==='income'?'+':'−'}${money(tx.amount)}</div><button class="delete-btn" data-delete-tx="${tx.id}">Удалить</button></div>`).join('')||'<div class="empty-state">Операций пока нет.</div>'}</div></section>`;translatePage();main.querySelectorAll('[data-delete-tx]').forEach(b=>b.onclick=()=>{state.transactions=state.transactions.filter(t=>t.id!==b.dataset.deleteTx);save();showActivity()})}
 function showRecurring(){activeTab='recurring';const main=document.querySelector('main');main.innerHTML=`<section class="section" style="padding-top:25px"><p class="eyebrow">ПОВТОРЯЮЩИЕСЯ РАСХОДЫ</p><h2 class="page-title">Подписки и счета</h2><button class="primary-btn full" id="addRecurring">+ Добавить платёж</button><div class="recurring-list" style="margin-top:14px">${state.recurring.map(r=>`<div class="recurring-row"><div class="tx-icon">◷</div><div class="rec-main"><strong>${esc(r.name)}</strong><small>${periodLabel(r.period)} · ${r.date}</small></div><span class="rec-cost">${money(r.amount)}</span><button class="delete-btn" data-delete-rec="${r.id}">Удалить</button></div>`).join('')||'<div class="empty-state">Регулярных платежей пока нет.</div>'}</div></section>`;translatePage();$('addRecurring').onclick=()=>openModal('recurringBackdrop');main.querySelectorAll('[data-delete-rec]').forEach(b=>b.onclick=()=>{state.recurring=state.recurring.filter(r=>r.id!==b.dataset.deleteRec);save();showRecurring()})}
 function showGoals(){activeTab='goals';const main=document.querySelector('main');const pct=Math.min(100,Math.round(state.saved/state.goal*100));main.innerHTML=`<section class="section" style="padding-top:25px"><p class="eyebrow">ВАШЕ БУДУЩЕЕ</p><h2 class="page-title">Цель экономии</h2><div class="goal-card"><p class="eyebrow">НАКОПЛЕНО</p><h2 style="font:800 28px Manrope;margin:0">${money(state.saved)}</h2><p class="muted">из ${money(state.goal)}</p><div class="goal-track"><span style="width:${pct}%"></span></div><small style="color:#819188">${pct}% от цели</small><form class="goal-form" id="saveGoalForm"><input id="savedAmount" type="number" min="0" step=".01" placeholder="Добавить накопления" required><button>Добавить</button></form></div><p class="fineprint">Указывайте фактическую сумму накоплений. VELORA не перемещает деньги между банковскими счетами.</p></section>`;translatePage();$('saveGoalForm').onsubmit=e=>{e.preventDefault();state.saved+=Math.max(0,Number($('savedAmount').value));save();showGoals();toast(tr('Прогресс обновлён'))}}
+function showAnalysis(){
+ activeTab='analysis';
+ const main=document.querySelector('main');
+ const ts=monthTransactions();
+ const expenses=ts.filter(t=>t.kind==='expense');
+ const income=ts.filter(t=>t.kind==='income').reduce((s,t)=>s+t.amount,0);
+ const spent=expenses.reduce((s,t)=>s+t.amount,0);
+ const now=new Date();
+ const daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+ const day=Math.max(1,now.getDate());
+ const forecast=spent/day*daysInMonth;
+ const byCategory={};
+ expenses.forEach(t=>{byCategory[t.category]=(byCategory[t.category]||0)+t.amount});
+ const ranked=Object.entries(byCategory).sort((a,b)=>b[1]-a[1]);
+ const top=ranked[0];
+ const budget=Number(state.monthlyBudget)||0;
+ const budgetPct=budget?Math.min(100,spent/budget*100):0;
+ const fmtDate=new Intl.DateTimeFormat(locales[state.language]||'ru-RU',{day:'numeric',month:'long'});
+ let advice=[];
+ if(!ts.length) advice.push(['Добавьте операции','Когда появятся доходы и расходы, VELORA рассчитает структуру бюджета и прогноз на месяц.']);
+ else {
+  if(income>0 && spent>income) advice.push(['Расходы выше доходов',`В этом месяце расходы превышают доходы на ${money(spent-income)}. Проверьте необязательные покупки и регулярные платежи.`]);
+  if(top && spent>0) advice.push([`Главная статья — ${top[0]}`,`${top[0]} составляют ${Math.round(top[1]/spent*100)}% расходов месяца (${money(top[1])}). Сравните цены или задайте лимит для этой категории.`]);
+  if(budget && forecast>budget) advice.push(['Риск превышения бюджета',`При текущем темпе расходы могут достичь ${money(forecast)}, что выше лимита на ${money(forecast-budget)}.`]);
+  if(!advice.length) advice.push(['Хороший контроль','По текущим записям критичных отклонений не обнаружено. Продолжайте вносить операции для более точной картины.']);
+ }
+ main.innerHTML=`<section class="section analysis-page" style="padding-top:25px">
+ <p class="eyebrow">VELORA FINANCIAL INTELLIGENCE</p><h2 class="page-title">Финансовый интеллект</h2>
+ <div class="analysis-grid"><article class="analysis-metric"><span>Расходы за месяц</span><strong>${money(spent)}</strong><small>${expenses.length} операций</small></article><article class="analysis-metric"><span>Прогноз до конца месяца</span><strong>${money(forecast)}</strong><small>По среднему расходу за ${day} дн.</small></article></div>
+ <article class="analysis-panel"><div class="analysis-panel-head"><div><p class="eyebrow">БЮДЖЕТ</p><h3>Лимит расходов</h3></div><span class="analysis-chip">${budget?Math.round(budgetPct)+'% использовано':'Не задан'}</span></div>
+ <form id="budgetForm" class="budget-form"><label for="budgetInput">Месячный лимит (${esc(state.currency)})</label><div><input id="budgetInput" type="number" min="0" step="0.01" inputmode="decimal" value="${budget||''}" placeholder="Например, 1200"><button type="submit">Сохранить</button></div></form>
+ ${budget?`<div class="analysis-track"><span style="width:${budgetPct}%"></span></div><p class="analysis-note">Потрачено ${money(spent)} из ${money(budget)} · ${money(Math.max(0,budget-spent))} осталось</p>`:'<p class="analysis-note">Установите лимит, чтобы отслеживать темп расходов.</p>'}</article>
+ <article class="analysis-panel"><p class="eyebrow">СТРУКТУРА РАСХОДОВ</p><h3>Куда уходят деньги</h3>${ranked.length?ranked.map(([cat,val])=>`<div class="category-line"><div><strong>${esc(cat)}</strong><span>${money(val)} · ${Math.round(val/spent*100)}%</span></div><div class="analysis-track"><span style="width:${Math.max(2,val/spent*100)}%"></span></div></div>`).join(''):'<div class="empty-state">Пока недостаточно данных. Добавьте расходы, чтобы увидеть категории.</div>'}</article>
+ <article class="analysis-panel"><p class="eyebrow">ДЕНЕЖНЫЙ ПОТОК</p><h3>Доходы и расходы</h3><div class="cashflow-row"><span>Доходы</span><strong class="positive">${money(income)}</strong></div><div class="cashflow-row"><span>Расходы</span><strong>${money(spent)}</strong></div><div class="cashflow-row total"><span>Разница</span><strong>${money(income-spent)}</strong></div></article>
+ <article class="analysis-panel"><p class="eyebrow">ПЕРСОНАЛЬНЫЕ ПОДСКАЗКИ</p><h3>Что можно улучшить</h3>${advice.map(([title,body])=>`<div class="advice-item"><strong>✦ ${esc(title)}</strong><p>${esc(body)}</p></div>`).join('')}<p class="analysis-disclaimer">Рекомендации рассчитаны автоматически по операциям, которые вы внесли. Это не банковские данные и не финансовая консультация.</p></article>
+ </section>`;
+ translatePage();
+ $('budgetForm').onsubmit=e=>{e.preventDefault();state.monthlyBudget=Math.max(0,Number($('budgetInput').value)||0);save();toast('Лимит бюджета сохранён')};
+}
 function periodLabel(p){return p==='weekly'?'Еженедельно':p==='yearly'?'Ежегодно':'Ежемесячно'}
 render();
